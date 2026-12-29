@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   PanResponder,
+  StatusBar,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -9,7 +10,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Canvas, Path, Skia } from '@shopify/react-native-skia';
-import { StatusBar } from 'expo-status-bar';
 
 const COLORS = ['#F8FAFC', '#111827', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#06B6D4', '#3B82F6', '#8B5CF6', '#EC4899'];
 
@@ -90,7 +90,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar style="light" />
+      <StatusBar barStyle="light-content" backgroundColor="#080B12" />
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>STUDIO CRIATIVO</Text>
