@@ -16,7 +16,7 @@ const COLORS = ['#F8FAFC', '#111827', '#EF4444', '#F97316', '#EAB308', '#22C55E'
 type BrushMode = 'pen' | 'pencil' | 'marker' | 'eraser';
 
 type Stroke = {
-  path: ReturnType<typeof Skia.Path.MakeFromSVGString>;
+  path: ReturnType<typeof Skia.Path.Make>;
   commands: string;
   color: string;
   width: number;
@@ -51,7 +51,7 @@ export default function App() {
           const x = event.nativeEvent.locationX;
           const y = event.nativeEvent.locationY;
           const commands = `M ${x} ${y}`;
-          const path = Skia.Path.MakeFromSVGString(commands);
+          const path = Skia.Path.MakeFromSVGString(commands) ?? Skia.Path.Make();
           lastPointRef.current = { x, y };
           const mode = modeRef.current;
           const next: Stroke = {
@@ -72,7 +72,7 @@ export default function App() {
           const midX = (previous.x + x) / 2;
           const midY = (previous.y + y) / 2;
           current.commands += ` Q ${previous.x} ${previous.y} ${midX} ${midY}`;
-          current.path = Skia.Path.MakeFromSVGString(current.commands);
+          current.path = Skia.Path.MakeFromSVGString(current.commands) ?? Skia.Path.Make();
           lastPointRef.current = { x, y };
           setActiveStroke({ ...current });
         },
