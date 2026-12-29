@@ -16,7 +16,8 @@ const COLORS = ['#F8FAFC', '#111827', '#EF4444', '#F97316', '#EAB308', '#22C55E'
 type BrushMode = 'pen' | 'pencil' | 'marker' | 'eraser';
 
 type Stroke = {
-  path: ReturnType<typeof Skia.Path.Make>;
+  path: ReturnType<typeof Skia.Path.MakeFromSVGString>;
+  commands: string;
   color: string;
   width: number;
 };
@@ -49,12 +50,13 @@ export default function App() {
         onPanResponderGrant: (event) => {
           const x = event.nativeEvent.locationX;
           const y = event.nativeEvent.locationY;
-          const path = Skia.Path.Make();
-          path.moveTo(x, y);
+          const commands = `M ${x} ${y}`;
+          const path = Skia.Path.MakeFromSVGString(commands);
           lastPointRef.current = { x, y };
           const mode = modeRef.current;
           const next: Stroke = {
             path,
+            commands,
             color: mode === 'eraser' ? '#F8FAFC' : colorRef.current,
             width: mode === 'eraser' ? Math.max(18, sizeRef.current * 3) : mode === 'marker' ? sizeRef.current * 2.2 : mode === 'pencil' ? Math.max(1, sizeRef.current * 0.55) : sizeRef.current,
           };
@@ -69,14 +71,16 @@ export default function App() {
           const previous = lastPointRef.current;
           const midX = (previous.x + x) / 2;
           const midY = (previous.y + y) / 2;
-          current.path.quadTo(previous.x, previous.y, midX, midY);
+          current.commands += ` Q ${previous.x} ${previous.y} ${midX} ${midY}`;
+          current.path = Skia.Path.MakeFromSVGString(current.commands);
           lastPointRef.current = { x, y };
           setActiveStroke({ ...current });
         },
         onPanResponderRelease: () => {
           const current = activeRef.current;
           if (current) {
-            current.path.lineTo(lastPointRef.current.x, lastPointRef.current.y);
+            current.commands += ` L ${lastPointRef.current.x} ${lastPointRef.current.y}`;
+            current.path = Skia.Path.MakeFromSVGString(current.commands);
             const next = [...strokesRef.current, current];
             strokesRef.current = next;
             redoRef.current = [];
@@ -128,7 +132,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#080B12" />
+      <StatusBar barStyle="light-content" />
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>STUDIO CRIATIVO</Text>
@@ -281,7 +285,7 @@ const styles = StyleSheet.create({
   sizeValue: { color: '#D5DEEA', fontSize: 11, fontWeight: '700', minWidth: 28 },
   canvasHeading: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 },
   canvasFrame: { flex: 1, minHeight: 180, maxHeight: 620, backgroundColor: '#F8FAFC', borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#344256' },
-  canvasHint: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  canvasHint: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   hintIcon: { color: '#94A3B8', fontSize: 27, marginBottom: 9 },
   hintTitle: { color: '#64748B', fontSize: 14, fontWeight: '700' },
   hintText: { color: '#94A3B8', fontSize: 11, marginTop: 5 },
