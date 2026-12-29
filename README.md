@@ -11,7 +11,9 @@ Aplicativo Android de desenho digital, com foco em funcionamento offline, interf
 - [x] Desenho livre por toque
 - [x] Paleta inicial de cores
 - [x] Ajuste de espessura do traço
-- [x] Desfazer último traço
+- [x] Caneta, lápis, marcador e borracha
+- [x] Suavização inicial de traços por curvas quadráticas
+- [x] Desfazer e refazer traços
 - [x] Limpar a tela
 - [ ] Salvar e abrir projetos localmente
 - [ ] Exportar desenhos
