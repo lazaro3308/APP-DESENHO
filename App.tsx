@@ -13,6 +13,8 @@ import { Canvas, Path, Skia } from '@shopify/react-native-skia';
 
 const COLORS = ['#F8FAFC', '#111827', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#06B6D4', '#3B82F6', '#8B5CF6', '#EC4899'];
 
+type BrushMode = 'pen' | 'pencil' | 'marker' | 'eraser';
+
 type Stroke = {
   path: ReturnType<typeof Skia.Path.Make>;
   color: string;
@@ -25,13 +27,19 @@ export default function App() {
   const [activeStroke, setActiveStroke] = useState<Stroke | null>(null);
   const [color, setColor] = useState(COLORS[0]);
   const [brushSize, setBrushSize] = useState(5);
+  const [brushMode, setBrushMode] = useState<BrushMode>('pen');
+  const [redoCount, setRedoCount] = useState(0);
   const strokesRef = useRef<Stroke[]>([]);
+  const redoRef = useRef<Stroke[]>([]);
+  const lastPointRef = useRef({ x: 0, y: 0 });
   const activeRef = useRef<Stroke | null>(null);
   const colorRef = useRef(color);
   const sizeRef = useRef(brushSize);
+  const modeRef = useRef(brushMode);
 
   colorRef.current = color;
   sizeRef.current = brushSize;
+  modeRef.current = brushMode;
 
   const drawingResponder = useMemo(
     () =>
@@ -39,12 +47,16 @@ export default function App() {
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (event) => {
+          const x = event.nativeEvent.locationX;
+          const y = event.nativeEvent.locationY;
           const path = Skia.Path.Make();
-          path.moveTo(event.nativeEvent.locationX, event.nativeEvent.locationY);
+          path.moveTo(x, y);
+          lastPointRef.current = { x, y };
+          const mode = modeRef.current;
           const next: Stroke = {
             path,
-            color: colorRef.current,
-            width: sizeRef.current,
+            color: mode === 'eraser' ? '#F8FAFC' : colorRef.current,
+            width: mode === 'eraser' ? Math.max(18, sizeRef.current * 3) : mode === 'marker' ? sizeRef.current * 2.2 : mode === 'pencil' ? Math.max(1, sizeRef.current * 0.55) : sizeRef.current,
           };
           activeRef.current = next;
           setActiveStroke(next);
@@ -52,14 +64,23 @@ export default function App() {
         onPanResponderMove: (event) => {
           const current = activeRef.current;
           if (!current) return;
-          current.path.lineTo(event.nativeEvent.locationX, event.nativeEvent.locationY);
+          const x = event.nativeEvent.locationX;
+          const y = event.nativeEvent.locationY;
+          const previous = lastPointRef.current;
+          const midX = (previous.x + x) / 2;
+          const midY = (previous.y + y) / 2;
+          current.path.quadTo(previous.x, previous.y, midX, midY);
+          lastPointRef.current = { x, y };
           setActiveStroke({ ...current });
         },
         onPanResponderRelease: () => {
           const current = activeRef.current;
           if (current) {
+            current.path.lineTo(lastPointRef.current.x, lastPointRef.current.y);
             const next = [...strokesRef.current, current];
             strokesRef.current = next;
+            redoRef.current = [];
+            setRedoCount(0);
             setStrokes(next);
           }
           activeRef.current = null;
@@ -74,15 +95,32 @@ export default function App() {
   );
 
   const undo = () => {
+    if (strokesRef.current.length === 0) return;
+    const removed = strokesRef.current[strokesRef.current.length - 1];
     const next = strokesRef.current.slice(0, -1);
     strokesRef.current = next;
+    redoRef.current = [...redoRef.current, removed];
+    setRedoCount(redoRef.current.length);
     setStrokes(next);
+  };
+
+  const redo = () => {
+    if (redoRef.current.length === 0) return;
+    const restored = redoRef.current[redoRef.current.length - 1];
+    const nextRedo = redoRef.current.slice(0, -1);
+    const nextStrokes = [...strokesRef.current, restored];
+    redoRef.current = nextRedo;
+    strokesRef.current = nextStrokes;
+    setRedoCount(nextRedo.length);
+    setStrokes(nextStrokes);
   };
 
   const clearCanvas = () => {
     strokesRef.current = [];
+    redoRef.current = [];
     activeRef.current = null;
     setStrokes([]);
+    setRedoCount(0);
     setActiveStroke(null);
   };
 
@@ -121,6 +159,18 @@ export default function App() {
                 item === '#111827' && styles.darkSwatch,
               ]}
             />
+          ))}
+        </View>
+        <View style={styles.modeRow}>
+          {([
+            ['pen', 'CANETA'],
+            ['pencil', 'LÁPIS'],
+            ['marker', 'MARCADOR'],
+            ['eraser', 'BORRACHA'],
+          ] as [BrushMode, string][]).map(([mode, label]) => (
+            <Pressable key={mode} onPress={() => setBrushMode(mode)} style={[styles.modeButton, brushMode === mode && styles.modeButtonActive]}>
+              <Text style={[styles.modeText, brushMode === mode && styles.modeTextActive]}>{label}</Text>
+            </Pressable>
           ))}
         </View>
         <View style={styles.sizeRow}>
@@ -186,9 +236,14 @@ export default function App() {
           <Text style={[styles.actionText, strokes.length === 0 && styles.disabledText]}>DESFAZER</Text>
         </Pressable>
         <View style={styles.bottomDivider} />
+        <Pressable style={styles.actionButton} onPress={redo} disabled={redoCount === 0}>
+          <Text style={[styles.actionIcon, redoCount === 0 && styles.disabledText]}>↷</Text>
+          <Text style={[styles.actionText, redoCount === 0 && styles.disabledText]}>REFAZER</Text>
+        </Pressable>
+        <View style={styles.bottomDivider} />
         <Pressable style={styles.actionButton} onPress={clearCanvas} disabled={strokes.length === 0}>
           <Text style={[styles.actionIcon, strokes.length === 0 && styles.disabledText]}>⌫</Text>
-          <Text style={[styles.actionText, strokes.length === 0 && styles.disabledText]}>LIMPAR TELA</Text>
+          <Text style={[styles.actionText, strokes.length === 0 && styles.disabledText]}>LIMPAR</Text>
         </Pressable>
       </View>
       <Text style={styles.footer}>FEITO PARA CRIAR · SEM INTERNET</Text>
@@ -212,7 +267,12 @@ const styles = StyleSheet.create({
   swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: 'transparent' },
   swatchSelected: { borderColor: '#38BDF8', transform: [{ scale: 1.18 }] },
   darkSwatch: { borderColor: '#526078' },
-  sizeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#202B3C' },
+  modeRow: { flexDirection: 'row', gap: 5, marginTop: 12 },
+  modeButton: { flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: '#1A2433', alignItems: 'center', borderWidth: 1, borderColor: 'transparent' },
+  modeButtonActive: { backgroundColor: '#123047', borderColor: '#38BDF8' },
+  modeText: { color: '#718198', fontSize: 8, fontWeight: '800', letterSpacing: 0.4 },
+  modeTextActive: { color: '#7DD3FC' },
+  sizeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#202B3C' },
   sizeControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sizeButton: { width: 27, height: 27, borderRadius: 8, backgroundColor: '#202B3C', alignItems: 'center', justifyContent: 'center' },
   sizeButtonText: { color: '#E2E8F0', fontSize: 18, lineHeight: 21 },
