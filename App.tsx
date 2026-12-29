@@ -80,7 +80,7 @@ export default function App() {
           const current = activeRef.current;
           if (current) {
             current.commands += ` L ${lastPointRef.current.x} ${lastPointRef.current.y}`;
-            current.path = Skia.Path.MakeFromSVGString(current.commands);
+            current.path = Skia.Path.MakeFromSVGString(current.commands) ?? Skia.Path.Make();
             const next = [...strokesRef.current, current];
             strokesRef.current = next;
             redoRef.current = [];
