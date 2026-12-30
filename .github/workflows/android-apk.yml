@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build-apk:
@@ -70,3 +72,23 @@ jobs:
             --title "APP-DESENHO Android build ${RUN_NUMBER}" \
             --notes "APK de testes do APP-DESENHO. Gerado automaticamente pelo GitHub Actions." \
             --latest
+
+  deploy-site:
+    name: Publish installation website
+    needs: build-apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
