@@ -6,6 +6,9 @@ Aplicativo Android de desenho digital, com foco em funcionamento offline, interf
 
 ## Instalar no Android
 
+**[🌐 Abrir página de instalação](https://lazaro3308.github.io/APP-DESENHO/)** — página simples, com botão para baixar o APK diretamente.
+
+
 **[⬇️ Baixar o APK mais recente](https://github.com/lazaro3308/APP-DESENHO/actions/runs/52597809870)**
 
 Na página da execução do GitHub Actions:
